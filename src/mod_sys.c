@@ -173,6 +173,11 @@ static JSValue tjs__mbedtls_sha1(JSContext *ctx, JSValue this_val, int argc, JSV
     if(argc>0){
         size_t size;
         const uint8_t *data=JS_GetUint8Array(ctx, &size, argv[0]);
+        if (data == NULL) {
+            /* Not a typed array: JS_GetUint8Array left an exception pending and
+               size is untouched, so the hash call below would read a null. */
+            return JS_EXCEPTION;
+        }
         mbedtls_sha1(data, size, output);
         return JS_NewUint8ArrayCopy(ctx, output, 20);
     }
@@ -188,6 +193,10 @@ static JSValue tjs_ws_fastXor(JSContext *ctx, JSValue this_val,int argc,JSValue 
         mask=JS_GetUint8Array(ctx, &maskLen, argv[0]);
         buf=JS_GetUint8Array(ctx, &bufLen, argv[1]);
         if(mask==NULL || buf==NULL){
+            return JS_FALSE;
+        }
+        if(maskLen==0){
+            /* mask[i % maskLen] below would be a division by zero. */
             return JS_FALSE;
         }
         for(int i1=0;i1<bufLen;i1++){

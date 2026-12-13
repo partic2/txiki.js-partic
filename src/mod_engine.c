@@ -197,6 +197,9 @@ static JSValue tjs_bufferToBase64(JSContext * ctx,JSValue this_val,int argc,JSVa
             return JS_UNDEFINED;
         }
         char *out=js_malloc(ctx, inlen*4/3+3);
+        if(out==NULL){
+            return JS_EXCEPTION;
+        }
         int s;
         unsigned int i,j,c,l;
         s = 0;l = 0;
@@ -240,13 +243,20 @@ static JSValue tjs_bufferToBase64(JSContext * ctx,JSValue this_val,int argc,JSVa
 
 static JSValue tjs_base64ToBuffer(JSContext * ctx,JSValue this_val,int argc,JSValue *argv){
     if(argc>0){
-        size_t inlen;
+        size_t inlen=0;
         char *in=(char *)JS_GetUint8Array(ctx, &inlen, argv[0]);
         unsigned int i,j,c;
+        if(in==NULL){
+            /* Keep inlen defined and never index a null pointer. */
+            return JS_EXCEPTION;
+        }
         if (inlen & 0x3) {
             return JS_UNDEFINED;
         }
         char *out=js_malloc(ctx, inlen*3/4+1);
+        if(out==NULL){
+            return JS_EXCEPTION;
+        }
         for (i = j = 0; i < inlen; i++) {
             if (in[i] == '=') {
                 break;

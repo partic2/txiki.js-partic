@@ -63,6 +63,8 @@ endif()
 
 
 
+# Workers are not part of this fork: additional runtimes are created by
+# pxseedloader over the runtime bridge (pxprpc_txikijs.NewRuntime).
 add_library(tjs STATIC
     src/error.c
     src/eval.c
@@ -73,7 +75,6 @@ add_library(tjs STATIC
     src/utils.c
     src/version.c
     src/vm.c
-    src/worker.c
     src/mod_dns.c
     src/mod_engine.c
     src/mod_fs.c
@@ -84,15 +85,6 @@ add_library(tjs STATIC
     src/mod_sys.c
     src/mod_udp.c
 )
-
-
-add_library(ffi-test SHARED
-    tests/fixtures/ffi-test-lib.c
-)
-
-
-
-
 
 set_target_properties(tjs PROPERTIES
     C_STANDARD 11

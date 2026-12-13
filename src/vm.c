@@ -137,7 +137,6 @@ static void tjs__bootstrap_core(JSContext *ctx, JSValue ns) {
     tjs__mod_sys_init(ctx, ns);
     tjs__mod_timers_init(ctx, ns);
     tjs__mod_udp_init(ctx, ns);
-    tjs__mod_worker_init(ctx, ns);
 }
 
 JSValue tjs__get_args(JSContext *ctx) {
@@ -189,17 +188,11 @@ void TJS_DefaultOptions(TJSRunOptions *options) {
 TJSRuntime *TJS_NewRuntime(void) {
     TJSRunOptions options;
     TJS_DefaultOptions(&options);
-    return TJS_NewRuntimeInternal(false, &options);
+    return TJS_NewRuntimeInternal(&options);
 }
 
 TJSRuntime *TJS_NewRuntimeOptions(TJSRunOptions *options) {
-    return TJS_NewRuntimeInternal(false, options);
-}
-
-TJSRuntime *TJS_NewRuntimeWorker(void) {
-    TJSRunOptions options;
-    TJS_DefaultOptions(&options);
-    return TJS_NewRuntimeInternal(true, &options);
+    return TJS_NewRuntimeInternal(options);
 }
 
 static char *tjs__startupdir=NULL;
@@ -225,7 +218,7 @@ static const char *tjs__jsloader="(function(){\n"
 "})();";
 static const char *tjs__runmain_js="globalThis[Symbol.for('tjs.internal.core')].__run_main();undefined;";
 
-TJSRuntime *TJS_NewRuntimeInternal(bool is_worker, TJSRunOptions *options) {
+TJSRuntime *TJS_NewRuntimeInternal(TJSRunOptions *options) {
     JSRuntime *rt = NULL;
     JSContext *ctx = NULL;
     TJSRuntime *qrt = tjs__mallocz(sizeof(*qrt));
@@ -251,10 +244,6 @@ TJSRuntime *TJS_NewRuntimeInternal(bool is_worker, TJSRunOptions *options) {
 
     /* SharedArrayBuffer functions */
     JS_SetSharedArrayBufferFunctions(rt, &tjs_sf);
-
-    /* Worker support */
-    qrt->is_worker = is_worker;
-    JS_SetCanBlock(rt, is_worker);
 
     CHECK_EQ(uv_loop_init(&qrt->loop), 0);
 
@@ -287,7 +276,7 @@ TJSRuntime *TJS_NewRuntimeInternal(bool is_worker, TJSRunOptions *options) {
     JSValue core = JS_NewObjectProto(ctx, JS_NULL);
 
     CHECK_EQ(JS_DefinePropertyValue(ctx, global_obj, core_atom, core, JS_PROP_C_W_E), true);
-    CHECK_EQ(JS_DefinePropertyValueStr(ctx, core, "isWorker", JS_NewBool(ctx, is_worker), JS_PROP_C_W_E), true);
+    CHECK_EQ(JS_DefinePropertyValueStr(ctx, core, "isWorker", JS_NewBool(ctx, false), JS_PROP_C_W_E), true);
 
     tjs__bootstrap_core(ctx,core);
     
@@ -439,13 +428,11 @@ int TJS_Run(TJSRuntime *qrt) {
     CHECK_EQ(uv_check_start(&qrt->jobs.check, uv__check_cb), 0);
     uv_unref((uv_handle_t *) &qrt->jobs.check);
 
-    /* Use the async handle to keep the worker alive even when there is nothing to do. */
-    if (!qrt->is_worker) {
-        uv_unref((uv_handle_t *) &qrt->stop);
+    /* Use the async handle to keep the runtime alive even when there is nothing to do. */
+    uv_unref((uv_handle_t *) &qrt->stop);
 
-        /* If we are running the main interpreter, run the entrypoint. */
-        JS_Eval(qrt->ctx, tjs__runmain_js, strlen(tjs__runmain_js), "<evalScript>", JS_EVAL_TYPE_GLOBAL);
-    }
+    /* Run the entrypoint of the main interpreter. */
+    JS_Eval(qrt->ctx, tjs__runmain_js, strlen(tjs__runmain_js), "<evalScript>", JS_EVAL_TYPE_GLOBAL);
 
     if (ret != 0) {
         return ret;

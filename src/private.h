@@ -65,7 +65,6 @@ struct TJSRuntime {
         uv_prepare_t prepare;
     } jobs;
     uv_async_t stop;
-    bool is_worker;
     bool freeing;
     struct {
         TJSTimer *timers;
@@ -106,7 +105,6 @@ void tjs__mod_streams_init(JSContext *ctx, JSValue ns);
 void tjs__mod_sys_init(JSContext *ctx, JSValue ns);
 void tjs__mod_timers_init(JSContext *ctx, JSValue ns);
 void tjs__mod_udp_init(JSContext *ctx, JSValue ns);
-void tjs__mod_worker_init(JSContext *ctx, JSValue ns);
 
 #ifndef _WIN32
 void tjs__mod_posix_socket_init(JSContext *ctx, JSValue ns);
@@ -137,8 +135,7 @@ void tjs__sab_dup(void *opaque, void *ptr);
 void tjs__send_core_message(JSContext *ctx,const char *type,JSValue arg1);
 
 uv_loop_t *TJS_GetLoop(TJSRuntime *qrt);
-TJSRuntime *TJS_NewRuntimeWorker(void);
-TJSRuntime *TJS_NewRuntimeInternal(bool is_worker, TJSRunOptions *options);
+TJSRuntime *TJS_NewRuntimeInternal(TJSRunOptions *options);
 JSValue TJS_EvalScript(JSContext *ctx, const char *filename);
 JSValue TJS_EvalModule(JSContext *ctx, const char *filename, bool is_main);
 JSValue TJS_EvalModuleContent(JSContext *ctx,

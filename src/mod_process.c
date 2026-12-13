@@ -301,6 +301,15 @@ static JSValue tjs_spawn(JSContext *ctx, JSValue this_val, int argc, JSValue *ar
                 const char *key = JS_AtomToCString(ctx, ptab[i].atom);
                 const char *value = JS_ToCString(ctx, prop);
                 JS_FreeValue(ctx, prop);
+                if (!key || !value) {
+                    /* JS_ToCString fails for a Symbol value and leaves an
+                       exception pending; strlen would then crash on the null. */
+                    JS_FreeCString(ctx, key);
+                    JS_FreeCString(ctx, value);
+                    JS_FreePropertyEnum(ctx, ptab, plen);
+                    JS_FreeValue(ctx, js_env);
+                    goto fail;
+                }
                 size_t len = strlen(key) + strlen(value) + 2; /* KEY=VALUE\0 */
                 options.env[i] = js_malloc(ctx, len);
                 if (!options.env[i]) {

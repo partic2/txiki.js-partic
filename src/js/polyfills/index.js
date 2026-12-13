@@ -28,7 +28,3 @@ import './storage.js';
 
 import './web-streams-polyfill.js';
 import './compression-streams-polyfill.js';
-
-//Initial worker after compression-streams-polyfill.js, To prevent recursive worker constructor.
-//FIXME: make worker avaiable for compression-streams-polyfill.js
-import './worker.js';
