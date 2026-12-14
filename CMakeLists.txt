@@ -25,6 +25,30 @@ set(CMAKE_C_STANDARD 11)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# AddressSanitizer for on-demand test/debug builds (same option as pxseedloader).
+# QuickJS, mbedtls and libuv are built in this tree, so the flags are set before
+# their add_subdirectory calls to instrument them too.
+set(_pxseedloader_asan_default OFF)
+if(LINUX)
+  if(CMAKE_BUILD_TYPE MATCHES "^(Debug|RelWithDebInfo)$")
+    set(_pxseedloader_asan_default ON)
+  endif()
+  if(DEFINED ENV{PXSEEDLOADER_SANITIZE_ADDRESS} AND
+     "$ENV{PXSEEDLOADER_SANITIZE_ADDRESS}" MATCHES "^(1|ON|TRUE|YES|on|true|yes)$")
+    set(_pxseedloader_asan_default ON)
+  endif()
+endif()
+option(PXSEEDLOADER_SANITIZE_ADDRESS "Build with AddressSanitizer (desktop Linux only)" ${_pxseedloader_asan_default})
+if(PXSEEDLOADER_SANITIZE_ADDRESS AND NOT PXSEEDLOADER_SANITIZE_ADDRESS_APPLIED)
+  if(NOT LINUX)
+    message(FATAL_ERROR "PXSEEDLOADER_SANITIZE_ADDRESS is only supported on desktop Linux")
+  endif()
+  message(STATUS "AddressSanitizer enabled for this build")
+  add_compile_options(-fsanitize=address -fno-omit-frame-pointer -g)
+  add_link_options(-fsanitize=address)
+  set(PXSEEDLOADER_SANITIZE_ADDRESS_APPLIED TRUE)
+endif()
+
 list(APPEND tjs_cflags -Wall -g)
 if (CMAKE_BUILD_TYPE MATCHES "Debug")
     list(APPEND tjs_cflags -ggdb -O0 -fno-omit-frame-pointer)

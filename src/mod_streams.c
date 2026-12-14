@@ -441,7 +441,7 @@ static void tjs_stream_finalizer(JSRuntime *rt, TJSStream *s) {
         JS_FreeValueRT(rt, s->read.b.tarray);
         s->finalized = 1;
         if (s->closed) {
-            js_free_rt(rt, s);
+            tjs__free(s);
         } else {
             maybe_close(s);
         }
